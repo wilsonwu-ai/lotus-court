@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f7f4" />
+    <title>Lotus Court · Interactive Garden</title>
+    <meta
+      name="description"
+      content="Walk through a glass-domed water garden. Follow the tour, explore the architectural model, or step inside from its floor plan."
+    />
+    <meta property="og:title" content="Lotus Court · Interactive Garden" />
+    <meta
+      property="og:description"
+      content="Explore the glass dome, gardens and pools in a real-time 3D walkthrough."
+    />
+    <meta property="og:image" content="https://wilsonwu-ai.github.io/lotus-court/preview.jpg" />
+    <link rel="icon" href="lotus.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas
+      id="view"
+      aria-label="Three-dimensional view of Lotus Court. Drag to look around, use WASD or the arrow keys to move."
+      tabindex="0"
+    ></canvas>
+    <div id="plan" hidden></div>
+    <header>
+      <button
+        id="locations"
+        class="paper"
+        aria-expanded="false"
+        aria-controls="places"
+        aria-label="Lotus Court locations"
+      >
+        <img src="lotus.svg" alt="" /><span>Lotus Court</span><i data-i="down"></i>
+      </button>
+      <nav class="paper" aria-label="View">
+        <button data-mode="walk" aria-pressed="true"><i data-i="walk"></i>Walk</button>
+        <button data-mode="model" aria-pressed="false"><i data-i="cube"></i>3D model</button>
+        <button data-mode="plan" aria-pressed="false"><i data-i="plan"></i>Plan</button>
+      </nav>
+      <div id="tools">
+        <button id="play" class="paper" aria-label="Play guided tour" title="Play guided tour">
+          <i data-i="play"></i>
+        </button>
+        <button
+          id="settings"
+          class="paper"
+          aria-label="Layers and lighting"
+          aria-controls="inspector"
+          aria-expanded="false"
+          title="Layers and lighting"
+        >
+          <i data-i="tune"></i>
+        </button>
+      </div>
+    </header>
+    <section id="places" class="paper panel" aria-label="Locations" hidden>
+      <div class="eyebrow">Visit a place</div>
+      <div id="destinations"></div>
+      <hr />
+      <button id="help"><i data-i="info"></i> How to explore</button>
+    </section>
+    <div class="walk-only" id="quick">
+      <button id="day" class="paper" aria-label="Switch to night" title="Switch to night">
+        <i data-i="moon"></i>
+      </button>
+      <button id="sound" class="paper" aria-label="Sound off" aria-pressed="false" title="Sound off">
+        <i data-i="mute"></i>
+      </button>
+      <button id="photo" class="paper" aria-label="Save a photo" title="Save a photo">
+        <i data-i="camera"></i>
+      </button>
+    </div>
+    <button id="minimap" class="paper walk-only" aria-label="Open floor plan">
+      <span class="map-head"><i data-i="pin"></i><b id="current"></b><i data-i="expand"></i></span>
+      <svg viewBox="-27 -18 54 36" aria-hidden="true" id="mini"></svg>
+    </button>
+    <div id="stick" class="walk-only"><div></div></div>
+    <div id="hint" class="glass" role="status"></div>
+    <div id="tour" class="glass" hidden>
+      <button id="previous" aria-label="Previous stop"><i data-i="back"></i></button>
+      <span id="stop"></span>
+      <button id="next" aria-label="Next stop"><i data-i="next"></i></button>
+      <button id="exitTour" aria-label="End tour"><i data-i="close"></i></button>
+    </div>
+    <div id="cut" class="paper model-only">
+      <label for="height"><span>Cut height</span><output id="cutLabel">Full</output></label>
+      <input id="height" type="range" min=".3" max="16" step=".1" value="4.5" />
+    </div>
+    <div id="zoom" class="paper">
+      <button id="out" aria-label="Zoom out" title="Zoom out"><i data-i="minus"></i></button>
+      <button id="reset" aria-label="Fit to view" title="Fit to view"><i data-i="focus"></i></button>
+      <button id="in" aria-label="Zoom in" title="Zoom in"><i data-i="plus"></i></button>
+      <button id="save" class="plan-only" aria-label="Download plan" title="Download plan">
+        <i data-i="download"></i>
+      </button>
+    </div>
+    <section id="inspector" class="paper panel" aria-label="View settings" hidden>
+      <div class="section-head">
+        <b>Lotus Court</b>
+        <div id="tabs">
+          <button data-page="layers" aria-pressed="true"><i data-i="layers"></i>Layers</button>
+          <button data-page="lighting" aria-pressed="false"><i data-i="sun"></i>Lighting</button>
+        </div>
+        <button class="close" aria-label="Close settings"><i data-i="close"></i></button>
+      </div>
+      <div id="layers">
+        <div id="presets">
+          <button data-count="6"><i data-i="leaf"></i>Finished</button
+          ><button data-count="3"><i data-i="layers"></i>Fit-out</button
+          ><button data-count="0"><i data-i="cube"></i>Shell</button>
+        </div>
+        <label for="sequence"
+          >Layers shown<input id="sequence" type="range" min="0" max="6" value="6" /><output
+            id="count"
+          ></output
+        ></label>
+        <div id="layer-list"></div>
+      </div>
+      <div id="lighting" hidden>
+        <label for="time"><span>Time of day</span><output id="clock"></output></label>
+        <div id="sunset">
+          <svg viewBox="0 0 300 48" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="sky-tint" x1="0" x2="0" y1="0" y2="1">
+                <stop stop-color="#b6d7e5" />
+                <stop offset="1" stop-color="#fff1d2" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M1 47Q150 -42 299 47"
+              stroke="#539185"
+              stroke-width="1.3"
+              fill="url(#sky-tint)"
+            /></svg
+          ><input id="time" type="range" min="5" max="21" step=".1" value="16.3" />
+        </div>
+        <div class="muted"><span>5 am</span><span>1 pm</span><span>9 pm</span></div>
+        <label for="clouds"
+          >Cloud cover<input id="clouds" type="range" min="0" max="100" value="15" /><output
+            id="cloudLabel"
+          ></output
+        ></label>
+        <label for="glow"
+          >Lanterns<input id="glow" type="range" min="0" max="100" value="75" /><output
+            id="glowLabel"
+          ></output
+        ></label>
+      </div>
+      <div class="settings-foot">
+        <label
+          >Quality
+          <select id="quality" aria-label="Graphics quality">
+            <option value="1">Auto</option>
+            <option value="0">Low</option>
+            <option value="2">High</option>
+          </select></label
+        >
+        <button id="restore"><i data-i="restore"></i>Reset settings</button>
+      </div>
+    </section>
+    <dialog id="guide" class="paper">
+      <div class="section-head">
+        <img src="lotus.svg" alt="" /><b>Exploring Lotus Court</b
+        ><button class="close" aria-label="Close instructions"><i data-i="close"></i></button>
+      </div>
+      <div class="instructions">
+        <p>
+          <i data-i="walk"></i
+          ><span
+            ><b>Walk</b>Drag to look around. Walk with WASD, the arrow keys or the on-screen joystick. Tap
+            the ground to move.</span
+          >
+        </p>
+        <p>
+          <i data-i="cube"></i
+          ><span
+            ><b>3D model</b>Drag to orbit, pinch or scroll to zoom. Lower the cut height to see
+            inside.</span
+          >
+        </p>
+        <p>
+          <i data-i="plan"></i
+          ><span
+            ><b>Plan</b>Choose a place on the drawing to visit it. Zoom and drag to inspect the
+            garden.</span
+          >
+        </p>
+        <p>
+          <i data-i="play"></i
+          ><span
+            ><b>Guided tour</b>Press play for a continuous walk. Drag or press Escape to take
+            control.</span
+          >
+        </p>
+      </div>
+    </dialog>
+    <div id="loading">
+      <img src="lotus.svg" width="52" height="52" alt="" />
+      <h1>Lotus Court</h1>
+      <span id="status">Preparing the garden…</span
+      ><noscript>Enable JavaScript to open the garden.</noscript>
+    </div>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
